@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BookStore Hybrid — Sách Giấy & Thư Viện Số</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- NAVBAR -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-6">
+        <button onclick="switchTab('store')" class="flex items-center gap-2 text-indigo-600 font-bold text-xl">
+          <i class="fa-solid fa-book-open-reader"></i>
+          <span>BookStore</span>
+        </button>
+
+        <nav class="hidden md:flex items-center gap-1" id="mainNav">
+          <button data-tab="store" onclick="switchTab('store')" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium bg-indigo-50 text-indigo-700">
+            Cửa hàng
+          </button>
+          <button data-tab="orders" onclick="switchTab('orders')" class="nav-btn hidden px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">
+            Đơn hàng của tôi
+          </button>
+          <button data-tab="library" onclick="switchTab('library')" class="nav-btn hidden px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">
+            Tủ E-book
+          </button>
+          <button data-tab="admin" onclick="switchTab('admin')" class="nav-btn hidden px-3 py-2 rounded-lg text-sm font-medium text-amber-700 hover:bg-amber-50">
+            <i class="fa-solid fa-shield-halved mr-1"></i>Quản trị
+          </button>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <!-- Nút Giỏ hàng -->
+        <button onclick="toggleCart(true)" class="relative p-2.5 text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-xl transition">
+          <i class="fa-solid fa-cart-shopping text-lg"></i>
+          <span id="cartBadge" class="hidden absolute -top-1 -right-1 bg-indigo-600 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">0</span>
+        </button>
+
+        <!-- Khu vực Tài khoản -->
+        <div id="authSection"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- NỘI DUNG CHÍNH -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- VIEW 1: CỬA HÀNG SÁCH -->
+    <section id="view-store" class="space-y-6">
+      <!-- Banner & Tìm kiếm -->
+      <div class="bg-gradient-to-r from-indigo-600 to-blue-600 rounded-2xl p-6 sm:p-8 text-white shadow-sm">
+        <div class="max-w-2xl space-y-3">
+          <h1 class="text-2xl sm:text-3xl font-bold">Sách giấy tận tay — E-book mở khóa tức thì</h1>
+          <p class="text-indigo-100 text-sm sm:text-base">Mua chung sách in và sách điện tử trong một lần thanh toán duy nhất.</p>
+          <div class="pt-2 flex flex-col sm:flex-row gap-2">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-400"></i>
+              <input id="searchInput" type="text" placeholder="Tìm theo tên sách hoặc tác giả..."
+                onkeyup="if(event.key==='Enter') handleSearch()"
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-white" />
+            </div>
+            <button onclick="handleSearch()" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition">
+              Tìm kiếm
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bộ lọc Danh mục & Loại sách -->
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div id="categoryFilters" class="flex flex-wrap items-center gap-2"></div>
+        <div class="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 text-xs font-medium">
+          <button onclick="setTypeFilter('ALL')" id="type-ALL" class="type-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white">Tất cả</button>
+          <button onclick="setTypeFilter('PHYSICAL')" id="type-PHYSICAL" class="type-btn px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100">Sách giấy</button>
+          <button onclick="setTypeFilter('EBOOK')" id="type-EBOOK" class="type-btn px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100">E-book</button>
+        </div>
+      </div>
+
+      <!-- Lưới sản phẩm -->
+      <div id="booksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+    </section>
+
+    <!-- VIEW 2: LỊCH SỬ ĐƠN HÀNG (CUSTOMER) -->
+    <section id="view-orders" class="hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-2xl font-bold text-slate-900">Đơn hàng của tôi</h2>
+        <button onclick="loadCustomerOrders()" class="text-sm text-indigo-600 hover:underline">
+          <i class="fa-solid fa-rotate-right mr-1"></i>Làm mới
+        </button>
+      </div>
+      <div id="ordersList" class="space-y-4"></div>
+    </section>
+
+    <!-- VIEW 3: TỦ E-BOOK ĐÃ MỞ KHÓA (CUSTOMER) -->
+    <section id="view-library" class="hidden space-y-6">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-900">Thư viện số của tôi</h2>
+        <p class="text-sm text-slate-500 mt-1">Các đầu sách điện tử đã được mở khóa bản quyền vĩnh viễn cho tài khoản của bạn.</p>
+      </div>
+      <div id="libraryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- VIEW 4: BẢNG ĐIỀU KHIỂN QUẢN TRỊ (ADMIN / STAFF) -->
+    <section id="view-admin" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">Hệ thống Quản trị</h2>
+          <p id="adminRoleSubtitle" class="text-sm text-slate-500"></p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="switchAdminSubTab('stats')" id="subtab-stats" class="admin-subtab px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white">
+            Thống kê
+          </button>
+          <button onclick="switchAdminSubTab('shipments')" id="subtab-shipments" class="admin-subtab px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700">
+            Vận đơn
+          </button>
+          <button onclick="switchAdminSubTab('inventory')" id="subtab-inventory" class="admin-subtab px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700">
+            Kho & Sách
+          </button>
+        </div>
+      </div>
+
+      <!-- Sub-tab 1: Thống kê -->
+      <div id="admin-panel-stats" class="space-y-6"></div>
+
+      <!-- Sub-tab 2: Vận đơn -->
+      <div id="admin-panel-shipments" class="hidden space-y-4"></div>
+
+      <!-- Sub-tab 3: Kho & Quản lý sách -->
+      <div id="admin-panel-inventory" class="hidden space-y-4"></div>
+    </section>
+
+  </main>
+
+  <!-- DRAWER GIỎ HÀNG -->
+  <div id="cartDrawer" class="hidden fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-xs">
+    <div class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl">
+      <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-bold text-lg"><i class="fa-solid fa-cart-shopping text-indigo-600 mr-2"></i>Giỏ hàng</h3>
+        <button onclick="toggleCart(false)" class="p-2 text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <div id="cartItemsContainer" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+      <div id="cartFooter" class="p-5 border-t border-slate-200 bg-slate-50 space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- MODAL ĐĂNG NHẬP / ĐĂNG KÝ -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-5 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 id="authModalTitle" class="text-xl font-bold">Đăng nhập</h3>
+        <button onclick="closeModal('authModal')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+
+      <form id="authForm" onsubmit="submitAuthForm(event)" class="space-y-3">
+        <div id="registerNameGroup" class="hidden">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Họ và tên</label>
+          <input id="authFullname" type="text" placeholder="Nguyễn Văn A" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Email</label>
+          <input id="authEmail" type="email" required placeholder="email@bookstore.com" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Mật khẩu</label>
+          <input id="authPassword" type="password" required placeholder="••••••" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+        </div>
+        <button type="submit" id="authSubmitBtn" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition">
+          Đăng nhập
+        </button>
+      </form>
+
+      <!-- Nút điền nhanh tài khoản mẫu để Demo -->
+      <div id="demoQuickLogin" class="pt-3 border-t border-slate-100 space-y-2">
+        <p class="text-xs text-slate-400 font-medium">Đăng nhập nhanh tài khoản mẫu:</p>
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <button type="button" onclick="quickFillLogin('admin@bookstore.com','123456')" class="py-1.5 px-2 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-lg font-medium">Admin</button>
+          <button type="button" onclick="quickFillLogin('staff@bookstore.com','123456')" class="py-1.5 px-2 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">Staff</button>
+          <button type="button" onclick="quickFillLogin('customer@bookstore.com','1234')" class="py-1.5 px-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg font-medium">Khách hàng</button>
+        </div>
+      </div>
+
+      <p class="text-center text-xs text-slate-500">
+        <span id="authSwitchText">Chưa có tài khoản?</span>
+        <button type="button" onclick="toggleAuthMode()" id="authSwitchBtn" class="text-indigo-600 font-semibold hover:underline ml-1">Đăng ký ngay</button>
+      </p>
+    </div>
+  </div>
+
+  <!-- MODAL CHI TIẾT ĐƠN HÀNG -->
+  <div id="orderDetailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold">Chi tiết đơn hàng</h3>
+        <button onclick="closeModal('orderDetailModal')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <div id="orderDetailContent"></div>
+    </div>
+  </div>
+
+  <!-- MODAL ĐỌC E-BOOK -->
+  <div id="ebookReaderModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="readerTitle" class="text-lg font-bold text-indigo-700">Trình đọc E-book</h3>
+        <button onclick="closeModal('ebookReaderModal')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <div id="readerBody" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- MODAL THÊM / SỬA SÁCH (ADMIN) -->
+  <div id="bookFormModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="bookFormTitle" class="text-lg font-bold">Thêm sách mới</h3>
+        <button onclick="closeModal('bookFormModal')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <form id="bookForm" onsubmit="submitBookForm(event)" class="space-y-3 text-sm">
+        <input type="hidden" id="bfMode" value="CREATE" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Mã sách (bookId)</label>
+            <input id="bfBookId" required placeholder="BK006" class="w-full px-3 py-2 border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Loại sách</label>
+            <select id="bfBookType" onchange="toggleBookTypeFields()" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
+              <option value="PHYSICAL">Sách giấy (PhysicalBook)</option>
+              <option value="EBOOK">Sách điện tử (EBook)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Danh mục</label>
+            <select id="bfCategoryId" class="w-full px-3 py-2 border border-slate-300 rounded-xl"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Giá bán (VNĐ)</label>
+            <input id="bfPrice" type="number" min="0" required placeholder="150000" class="w-full px-3 py-2 border border-slate-300 rounded-xl" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tên sách</label>
+          <input id="bfTitle" required class="w-full px-3 py-2 border border-slate-300 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tác giả</label>
+          <input id="bfAuthor" required class="w-full px-3 py-2 border border-slate-300 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Mô tả</label>
+          <textarea id="bfDescription" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-xl"></textarea>
+        </div>
+
+        <!-- Trường riêng Sách giấy -->
+        <div id="physicalFields" class="grid grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nặng (gram)</label>
+            <input id="bfWeight" type="number" min="1" value="300" class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tồn kho</label>
+            <input id="bfStock" type="number" min="0" value="10" class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Loại bìa</label>
+            <input id="bfCover" value="Bìa mềm" class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          </div>
+        </div>
+
+        <!-- Trường riêng E-book -->
+        <div id="ebookFields" class="hidden grid grid-cols-3 gap-3 bg-emerald-50/70 p-3 rounded-xl">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Định dạng</label>
+            <select id="bfFormat" class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white">
+              <option value="PDF">PDF</option>
+              <option value="EPUB">EPUB</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Dung lượng (MB)</label>
+            <input id="bfFilesize" type="number" step="0.1" value="5.5" class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Đường dẫn file</label>
+            <input id="bfStoragePath" value="ebooks/sample.pdf" class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">
+          Lưu thông tin sách
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST THÔNG BÁO -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
